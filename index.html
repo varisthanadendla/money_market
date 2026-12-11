@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Market</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --ink:#2b2140; --shop:#7c3aed; }
+  html, body { margin:0; min-height:100%; }
+  body {
+    font-family: "Chalkboard SE", "Comic Sans MS", "Marker Felt", "Trebuchet MS", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(135deg,#ffd6e8,#ffe9b3,#c8f7c5,#bde0ff,#e3d1ff);
+    background-size: 400% 400%;
+    animation: bgmove 18s ease infinite;
+    min-height: 100vh;
+  }
+  @keyframes bgmove { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  button { font-family: inherit; cursor: pointer; }
+  .wrap { max-width: 1250px; margin: 0 auto; padding: 18px; }
+
+  /* ---------- Title ---------- */
+  .title { text-align:center; margin: 6px 0 4px; font-size: clamp(40px, 7vw, 76px); font-weight: 900; letter-spacing: 1px; line-height:1.05; }
+  .title span { display:inline-block; animation: bob 2.4s ease-in-out infinite; text-shadow: 3px 3px 0 #fff, 6px 6px 0 rgba(0,0,0,.12); }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .subtitle { text-align:center; font-size: 22px; margin: 0 0 18px; }
+
+  .card { background: rgba(255,255,255,.92); border-radius: 26px; padding: 18px 20px; box-shadow: 0 8px 0 rgba(0,0,0,.08), 0 14px 30px rgba(80,40,120,.15); border: 4px solid #fff; }
+  .card h2 { margin: 0 0 12px; font-size: 24px; }
+  .setup-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 860px) { .setup-grid { grid-template-columns: 1fr; } }
+
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:3px solid #e5e0f0; background:#fff; border-radius: 16px; padding: 8px 14px; font-size: 20px; font-weight:700; transition: transform .1s; }
+  .chip:hover { transform: translateY(-2px) scale(1.04); }
+  .chip.on { background: #ffde59; border-color:#f59e0b; box-shadow: 0 4px 0 #f59e0b; }
+  .num.chip { width: 52px; text-align:center; padding: 8px 0; }
+
+  .players { display:grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap:10px; margin-top: 14px; }
+  .pl { display:flex; align-items:center; gap:8px; background:#faf7ff; border-radius: 16px; padding: 6px 8px; border: 3px solid var(--pc); }
+  .pl button { font-size: 28px; background:none; border:none; padding:0 2px; }
+  .pl input { flex:1; min-width:0; font: inherit; font-size: 18px; border: none; background: transparent; outline: none; color: var(--ink); }
+
+  .cur-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:8px; max-height: 330px; overflow:auto; padding: 4px; }
+  .cur { border:3px solid #e5e0f0; background:#fff; border-radius: 16px; padding: 8px 10px; text-align:left; font-size: 15px; display:flex; gap:8px; align-items:center; }
+  .cur .flag { font-size: 28px; }
+  .cur b { font-size: 18px; display:block; }
+  .cur.on { background:#c8f7c5; border-color:#22c55e; box-shadow: 0 4px 0 #22c55e; }
+  .cur.random { background: linear-gradient(90deg,#ffd6e8,#bde0ff); }
+  .cur.random.on { border-color:#a855f7; box-shadow:0 4px 0 #a855f7; }
+
+  .lineup { display:flex; flex-wrap:wrap; gap:8px; margin: 6px 0 0; }
+  .lineup .s { background: var(--c); color:#fff; border-radius: 14px; padding: 6px 10px; font-size: 15px; font-weight:700; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+  .row { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; }
+
+  .big-btn { display:block; margin: 22px auto 8px; font-size: 32px; font-weight: 900; color:#fff; padding: 16px 44px; border: none; border-radius: 999px;
+    background: linear-gradient(90deg,#ff5f6d,#ffc371); box-shadow: 0 8px 0 #c2410c; transition: transform .1s; }
+  .big-btn:hover { transform: translateY(-3px) scale(1.03); }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 3px 0 #c2410c; }
+  .btn { border:none; border-radius: 16px; padding: 12px 20px; font-size: 20px; font-weight: 800; color:#fff; box-shadow: 0 5px 0 rgba(0,0,0,.22); transition: transform .1s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.22); }
+  .btn.green { background:#22c55e; } .btn.blue { background:#3b82f6; } .btn.orange { background:#f97316; } .btn.purple { background:#a855f7; } .btn.gray { background:#94a3b8; }
+  .btn:disabled { opacity: .5; cursor: default; transform:none; }
+
+  /* ---------- Game ---------- */
+  .topbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom: 14px; }
+  .logo { font-size: 28px; font-weight: 900; margin-right:auto; }
+  .pill { background:#fff; border-radius: 999px; padding: 6px 14px; font-size: 18px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.1); }
+  .icon { background:#fff; border:none; border-radius: 50%; width: 46px; height: 46px; font-size: 24px; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+
+  .game { display:grid; grid-template-columns: 1fr 240px; gap: 16px; align-items: start; }
+  @media (max-width: 950px) { .game { grid-template-columns: 1fr; } }
+
+  /* --- The storefront --- */
+  .store { background: var(--shop); border-radius: 26px 26px 20px 20px; padding: 12px 12px 0; overflow: hidden;
+    box-shadow: 0 10px 0 rgba(0,0,0,.12), 0 18px 34px rgba(80,40,120,.22);
+    background-image: linear-gradient(rgba(255,255,255,.12) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.12) 2px, transparent 2px);
+    background-size: 44px 22px; }
+  .facade { display:flex; justify-content:center; padding: 2px 0 12px; }
+  .sign { position:relative; display:flex; align-items:center; gap: 14px; background: linear-gradient(#c08447,#8a5427); color:#fff7e0;
+    border: 5px solid #5e3716; border-radius: 14px; padding: 8px 34px; font-size: clamp(22px, 3.2vw, 36px); font-weight: 900;
+    text-shadow: 2px 2px 0 #5e3716; box-shadow: 0 6px 0 rgba(0,0,0,.25); text-align:center; }
+  .sign:before, .sign:after { content:""; position:absolute; top: 9px; width: 10px; height: 10px; border-radius: 50%; background:#e7e5e4; box-shadow: inset -2px -2px 0 #78716c; }
+  .sign:before { left: 9px; } .sign:after { right: 9px; }
+  .sign .se { font-size: 1.2em; animation: bob 2s ease-in-out infinite; }
+  .awning2 { position: relative; z-index: 3; height: 46px; margin: 0 -12px;
+    background: repeating-linear-gradient(90deg, var(--shop) 0 40px, #fff 40px 80px);
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.08), inset 0 10px 10px rgba(0,0,0,.12); }
+  .awning2:after { content:""; position:absolute; left:0; right:0; bottom:-20px; height: 20px;
+    background: radial-gradient(circle at 20px 0, var(--shop) 19.5px, transparent 20.5px) 0 0 / 80px 20px repeat-x,
+                radial-gradient(circle at 20px 0, #fff 19.5px, transparent 20.5px) 40px 0 / 80px 20px repeat-x;
+    filter: drop-shadow(0 4px 2px rgba(0,0,0,.15)); }
+  .interior { position: relative; display:grid; grid-template-columns: 1fr 240px; gap: 12px; padding: 38px 18px 0;
+    background-color: color-mix(in srgb, var(--shop) 13%, #fffaf0);
+    background-image: radial-gradient(color-mix(in srgb, var(--shop) 25%, transparent) 2px, transparent 2.5px);
+    background-size: 26px 26px; }
+  @media (max-width: 720px) { .interior { grid-template-columns: 1fr; } }
+  .shelves { display:flex; flex-direction:column; gap: 22px; padding-bottom: 18px; }
+  .shelf { display:flex; justify-content: space-around; align-items:flex-end; gap: 6px; padding: 0 10px; min-height: 120px;
+    border-bottom: 14px solid #b0703a; border-radius: 0 0 4px 4px;
+    box-shadow: 0 6px 0 #7a4519, 0 16px 12px -6px rgba(0,0,0,.25); }
+  .prod { position: relative; width: 120px; text-align:center; padding-bottom: 4px; }
+  .prod .pe { position: relative; font-size: 52px; line-height: 1.1; filter: drop-shadow(0 5px 2px rgba(0,0,0,.2)); }
+  .prod .pe .fr { position: relative; z-index: 1; display:inline-block; }
+  .prod .pe .bk { position: absolute; bottom: 4px; font-size: 38px; opacity: .85; filter: brightness(.85); }
+  .prod .pe .bk.l { left: 12px; transform: rotate(-8deg); } .prod .pe .bk.r { right: 12px; transform: rotate(8deg); }
+  .prod .pn { font-size: 14px; font-weight: 700; line-height: 1.15; min-height: 2.3em; }
+  .tag { position: relative; display:inline-block; margin: 3px 0; padding: 2px 10px 2px 22px; background:#fff; color: var(--shop);
+    border: 2px solid var(--shop); border-radius: 4px 12px 12px 4px; font-weight: 900; font-size: 16px; transform: rotate(-4deg);
+    box-shadow: 0 2px 0 rgba(0,0,0,.12); white-space: nowrap; }
+  .tag:before { content:""; position:absolute; left: 5px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background:#fff; border: 2px solid var(--shop); }
+  .prod.wanted .pe { animation: bob 1s ease-in-out infinite; }
+  .prod.wanted .tag { background:#fff3c4; }
+  .prod.wanted:after { content:"⭐"; position:absolute; top: -12px; right: 8px; font-size: 24px; animation: wiggle 1s ease-in-out infinite; }
+  .shopside { display:flex; flex-direction:column; align-items:center; }
+  .opensign { position: relative; margin: 18px 0 auto; padding: 4px 18px; background:#ef4444; color:#fff; font-weight: 900; font-size: 20px; letter-spacing: 2px;
+    border: 3px solid #fff; border-radius: 10px; transform: rotate(4deg); box-shadow: 0 0 14px #f87171, 0 3px 0 rgba(0,0,0,.2); }
+  .opensign:before { content:""; position:absolute; left: 50%; top: -24px; width: 44px; height: 22px; margin-left: -22px; border: 2px solid #78716c; border-bottom: none; border-radius: 22px 22px 0 0; }
+  .bubble2 { position: relative; margin: 14px 0 12px; padding: 10px 14px; background:#fff; border-radius: 20px; font-size: 17px; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+  .bubble2:after { content:""; position:absolute; bottom: -14px; left: 50%; margin-left: -10px; border: 10px solid transparent; border-top: 14px solid #fff; border-bottom: 0; }
+  .cust-emoji { font-size: 96px; line-height: 1; margin-bottom: -6px; animation: wiggle 1.6s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)} }
+
+  /* --- The counter & cash register --- */
+  .countertop { position: relative; z-index: 2; height: 24px; margin: 0 -12px; background: linear-gradient(#efd3a8,#c99a62); border-top: 4px solid #f8e6c8; box-shadow: 0 5px 0 #8a5a2b; }
+  .counter { margin: 0 -12px; padding: 18px 16px 18px; background: repeating-linear-gradient(90deg,#b67e47 0 70px,#a46d38 70px 73px); }
+  .turnline { display:inline-flex; align-items:center; gap: 10px; background:#fff; border-radius: 999px; padding: 4px 18px; font-size: 22px; font-weight: 900; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+  .turnline .av { font-size: 32px; }
+  .counter-row { display:grid; grid-template-columns: 1fr 1.05fr 1fr; gap: 12px; margin-top: 12px; align-items: stretch; }
+  @media (max-width: 820px) { .counter-row { grid-template-columns: 1fr; } }
+  .receipt { background:#fff; border-radius: 4px; padding: 10px 14px 14px; font-family: "Courier New", monospace; font-size: 16px; box-shadow: 0 4px 0 rgba(0,0,0,.18);
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; padding-bottom: 20px; }
+  .receipt .rh { text-align:center; font-weight: 900; border-bottom: 2px dashed #999; padding-bottom: 4px; margin-bottom: 6px; }
+  .receipt .ln { display:flex; justify-content: space-between; gap: 8px; }
+  .receipt .tot { border-top: 2px dashed #999; margin-top: 6px; padding-top: 6px; font-weight: 900; font-size: 20px; color:#dc2626; }
+  .register { background: linear-gradient(#64748b,#334155); border: 4px solid #1e293b; border-radius: 16px; padding: 10px; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  .lcd { background:#0f2a1a; color:#4ade80; font-family: "Courier New", monospace; font-weight: 900; font-size: 19px; border: 3px solid #07150c; border-radius: 8px; padding: 8px 12px;
+    text-shadow: 0 0 6px #22c55e; box-shadow: inset 0 0 14px rgba(74,222,128,.25); }
+  .lcd .r { display:flex; justify-content: space-between; gap: 8px; }
+  .lcd .ch { color:#facc15; text-shadow: 0 0 6px #eab308; }
+  .keys { display:grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 9px; }
+  .keys span { height: 15px; border-radius: 4px; background:#e2e8f0; box-shadow: 0 2px 0 #94a3b8; }
+  .keys span:nth-child(5n) { background:#4ade80; box-shadow: 0 2px 0 #15803d; }
+  .keys span:nth-child(5n+4) { background:#fca5a5; box-shadow: 0 2px 0 #b91c1c; }
+  .paid { background: #f0fdf4; border: 3px solid #86efac; border-radius: 14px; padding: 10px 14px; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+  .paidtotal { font-size: 24px; font-weight: 900; color: #15803d; margin-top: 4px; }
+  .label { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+
+  .money-row { display:flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 64px; }
+  .till { margin-top: 14px; padding: 10px 12px 12px; background: linear-gradient(#94a3b8,#64748b); border: 5px solid #334155; border-top-width: 10px; border-radius: 4px 4px 20px 20px;
+    box-shadow: inset 0 10px 12px rgba(0,0,0,.3), 0 6px 0 rgba(0,0,0,.25); }
+  .till .label { color:#fff; text-shadow: 1px 1px 0 #334155; }
+  .till .money-row { gap: 6px; }
+  .till button.slot { display:flex; align-items:center; justify-content:center; min-width: 74px; min-height: 76px; padding: 6px; background:#1e293b; border: none; border-radius: 10px;
+    box-shadow: inset 0 5px 9px rgba(0,0,0,.7); transition: transform .1s; }
+  .till button.slot:hover { transform: translateY(-4px) scale(1.06); }
+  .till button.slot:active { transform: scale(.92); }
+  .till.locked { opacity: .55; pointer-events: none; }
+  .tray { margin-top: 14px; background: #3f6212; background-image: radial-gradient(rgba(255,255,255,.08) 1.5px, transparent 2px); background-size: 10px 10px;
+    border: 4px solid #365314; border-radius: 18px; padding: 10px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.25); color:#fff; }
+  .tray .label { color:#fff; }
+  .tray-row > * { cursor: pointer; animation: pop .25s ease; }
+  @keyframes pop { from { transform: scale(.3); } to { transform: scale(1); } }
+  .traytotal { font-size: 22px; font-weight: 900; color: #fef08a; margin-top: 6px; }
+  .empty { color: #d9f99d; font-size: 17px; }
+
+  .coin { width: var(--sz,54px); height: var(--sz,54px); border-radius: 50%; display:flex; align-items:center; justify-content:center; font-weight: 900; font-size: 14px; color:#3b2a0a;
+    border: 3px solid rgba(0,0,0,.22); box-shadow: inset -4px -5px 0 rgba(0,0,0,.15), inset 4px 4px 0 rgba(255,255,255,.5), 0 3px 0 rgba(0,0,0,.2); text-align:center; line-height:1; padding: 2px; }
+  .coin.t0 { background: radial-gradient(circle at 35% 30%, #fbbf8a, #c2702c); }
+  .coin.t1 { background: radial-gradient(circle at 35% 30%, #f8fafc, #a8b3c4); }
+  .coin.t2 { background: radial-gradient(circle at 35% 30%, #fff3a3, #e5a800); }
+  .note { width: 104px; height: 54px; border-radius: 8px; border: 3px solid rgba(0,0,0,.18); display:flex; align-items:center; justify-content: center; gap:4px; font-weight: 900; font-size: 17px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.2); position: relative; overflow: hidden; color:#1f2937; }
+  .note:before { content:""; position:absolute; inset: 5px; border: 2px dashed rgba(0,0,0,.18); border-radius: 5px; }
+  .note .nf { font-size: 16px; }
+
+  .actions { display:flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .actions .btn.green { margin-left: auto; font-size: 24px; }
+  #feedback { margin-top: 12px; }
+  .fb { border-radius: 18px; padding: 12px 16px; font-size: 20px; animation: pop .3s ease; }
+  .fb.good { background:#dcfce7; border: 4px solid #22c55e; }
+  .fb.bad { background:#fee2e2; border: 4px solid #ef4444; }
+  .fb.hint { background:#fef9c3; border: 4px solid #eab308; }
+  .fb .big { font-size: 28px; font-weight: 900; }
+
+  .scores h2 { text-align:center; }
+  .sc { display:flex; align-items:center; gap: 8px; padding: 8px 10px; border-radius: 14px; margin-bottom: 6px; border: 3px solid transparent; font-size: 18px; }
+  .sc .av { font-size: 26px; }
+  .sc .nm { flex:1; overflow:hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc .pts { font-weight: 900; font-size: 22px; }
+  .sc.now { border-color: var(--pc); background: #fffbe6; }
+  .progress { display:flex; gap:4px; flex-wrap: wrap; margin-top: 12px; justify-content:center; }
+  .progress span { font-size: 20px; opacity: .35; }
+  .progress span.done { opacity: 1; }
+  .progress span.here { opacity: 1; transform: scale(1.35); }
+
+  /* mini storefronts on the setup screen */
+  .lineup .s { width: 118px; background:#fff; border: 3px solid var(--c); border-radius: 12px; overflow: hidden; text-align:center; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .lineup .s .aw { height: 14px; background: repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px); border-bottom: 2px solid var(--c); }
+  .lineup .s .em { font-size: 30px; padding-top: 4px; }
+  .lineup .s .nm { padding: 0 4px 6px; font-size: 13px; font-weight: 700; line-height: 1.15; }
+
+  /* ---------- Overlay ---------- */
+  #overlay { position: fixed; inset: 0; background: rgba(40,20,70,.55); display:none; align-items:center; justify-content:center; z-index: 50; padding: 20px; }
+  #overlay.show { display:flex; }
+  .modal { overflow:hidden; background:#fff; border-radius: 30px; padding: 28px 34px; text-align:center; max-width: 520px; width: 100%; border: 6px solid var(--shop); animation: pop .35s ease; }
+  .modal .ico { font-size: 90px; animation: bob 1.8s ease-in-out infinite; }
+  .modal h1 { margin: 6px 0; font-size: 34px; color: var(--shop); }
+  .modal p { font-size: 22px; margin: 8px 0 18px; }
+
+  /* ---------- End ---------- */
+  .podium { display:flex; justify-content:center; align-items:flex-end; gap: 12px; margin: 20px 0; }
+  .pod { text-align:center; width: 150px; }
+  .pod .av { font-size: 56px; }
+  .pod .blk { border-radius: 16px 16px 0 0; color:#fff; font-weight: 900; font-size: 40px; display:flex; align-items:flex-start; justify-content:center; padding-top: 8px; }
+  .rank-list { max-width: 560px; margin: 0 auto; }
+
+  .confetti { position: fixed; top: -20px; z-index: 100; pointer-events: none; font-size: 22px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  select { font: inherit; font-size: 18px; padding: 8px 12px; border-radius: 14px; border: 3px solid #e5e0f0; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="overlay"></div>
+
+<script>
+/* =========================================================
+   DATA
+   ========================================================= */
+// Money amounts are stored as whole numbers in the smallest unit (cents, paise-less rupees, yen ...).
+const CURRENCIES = [
+  {code:'USD', name:'US Dollar',          flag:'🇺🇸', sym:'$',   dec:2, rate:1,    denoms:[1,5,10,25,100,500,1000,2000,5000,10000], coinMax:25,  easy:100, hard:5,  minor:'¢'},
+  {code:'INR', name:'Indian Rupee',       flag:'🇮🇳', sym:'₹',   dec:0, rate:40,   denoms:[1,2,5,10,20,50,100,200,500],          coinMax:20,  easy:5,   hard:1},
+  {code:'SGD', name:'Singapore Dollar',   flag:'🇸🇬', sym:'S$',  dec:2, rate:1.3,  denoms:[5,10,20,50,100,200,500,1000,5000],    coinMax:100, easy:100, hard:10, minor:'¢'},
+  {code:'EUR', name:'Euro',               flag:'🇪🇺', sym:'€',   dec:2, rate:1,    denoms:[5,10,20,50,100,200,500,1000,2000,5000,10000], coinMax:200, easy:100, hard:5, minor:'c'},
+  {code:'GBP', name:'British Pound',      flag:'🇬🇧', sym:'£',   dec:2, rate:0.8,  denoms:[1,2,5,10,20,50,100,200,500,1000,2000,5000], coinMax:200, easy:100, hard:5, minor:'p'},
+  {code:'JPY', name:'Japanese Yen',       flag:'🇯🇵', sym:'¥',   dec:0, rate:100,  denoms:[1,5,10,50,100,500,1000,5000,10000],   coinMax:500, easy:50,  hard:10},
+  {code:'AUD', name:'Australian Dollar',  flag:'🇦🇺', sym:'A$',  dec:2, rate:1.5,  denoms:[5,10,20,50,100,200,500,1000,2000,5000,10000], coinMax:200, easy:100, hard:10, minor:'c'},
+  {code:'CAD', name:'Canadian Dollar',    flag:'🇨🇦', sym:'C$',  dec:2, rate:1.35, denoms:[5,10,25,100,200,500,1000,2000,5000,10000], coinMax:200, easy:100, hard:5, minor:'¢'},
+  {code:'NZD', name:'New Zealand Dollar', flag:'🇳🇿', sym:'NZ$', dec:2, rate:1.6,  denoms:[10,20,50,100,200,500,1000,2000,5000,10000], coinMax:200, easy:100, hard:10, minor:'c'},
+  {code:'AED', name:'UAE Dirham',         flag:'🇦🇪', sym:'AED ',dec:0, rate:3.7,  denoms:[1,5,10,20,50,100,200,500],            coinMax:1,   easy:5,   hard:1},
+  {code:'MYR', name:'Malaysian Ringgit',  flag:'🇲🇾', sym:'RM',  dec:2, rate:4.5,  denoms:[5,10,20,50,100,500,1000,2000,5000,10000], coinMax:50, easy:100, hard:10, minor:' sen'},
+  {code:'PHP', name:'Philippine Peso',    flag:'🇵🇭', sym:'₱',   dec:0, rate:50,   denoms:[1,5,10,20,50,100,200,500,1000],       coinMax:20,  easy:5,   hard:1},
+  {code:'THB', name:'Thai Baht',          flag:'🇹🇭', sym:'฿',   dec:0, rate:35,   denoms:[1,2,5,10,20,50,100,500,1000],         coinMax:10,  easy:5,   hard:1},
+  {code:'CNY', name:'Chinese Yuan',       flag:'🇨🇳', sym:'CN¥', dec:0, rate:7,    denoms:[1,5,10,20,50,100],                    coinMax:1,   easy:5,   hard:1},
+  {code:'HKD', name:'Hong Kong Dollar',   flag:'🇭🇰', sym:'HK$', dec:0, rate:7.8,  denoms:[1,2,5,10,20,50,100,500,1000],         coinMax:10,  easy:5,   hard:1},
+  {code:'TWD', name:'Taiwan Dollar',      flag:'🇹🇼', sym:'NT$', dec:0, rate:32,   denoms:[1,5,10,50,100,200,500,1000],          coinMax:50,  easy:5,   hard:1},
+  {code:'KRW', name:'Korean Won',         flag:'🇰🇷', sym:'₩',   dec:0, rate:1300, denoms:[10,50,100,500,1000,5000,10000,50000], coinMax:500, easy:500, hard:100},
+  {code:'MXN', name:'Mexican Peso',       flag:'🇲🇽', sym:'MX$', dec:0, rate:18,   denoms:[1,2,5,10,20,50,100,200,500],          coinMax:10,  easy:5,   hard:1},
+  {code:'BRL', name:'Brazilian Real',     flag:'🇧🇷', sym:'R$',  dec:2, rate:5,    denoms:[5,10,25,50,100,200,500,1000,2000,5000,10000], coinMax:100, easy:100, hard:5, minor:'¢'},
+  {code:'ZAR', name:'South African Rand', flag:'🇿🇦', sym:'R',   dec:0, rate:18,   denoms:[1,2,5,10,20,50,100,200],              coinMax:5,   easy:5,   hard:1},
+];
+
+// Item prices are written in "US dollar-ish" amounts [low, high] and converted to each currency.
+const VIDEO_GAME_SHOP = {id:'games', name:'Pixel Power Video Games', emoji:'🎮', color:'#7c3aed', items:[
+  ['🕹️','Game Cartridge',15,30],['🎮','Controller',12,25],['🎧','Gaming Headset',10,20],['💳','Game Gift Card',5,15],['📘','Game Guide Book',4,9],['🔑','Joystick Keychain',1,3]]};
+const SHOPS = [
+  VIDEO_GAME_SHOP,
+  {id:'ice',   name:'Scoop Dreams Ice Cream', emoji:'🍦', color:'#ec4899', items:[['🍦','Ice Cream Cone',1,3],['🍨','Sundae',3,6],['🍧','Shaved Ice',2,4],['🥤','Milkshake',3,5],['🍫','Choc Sprinkles',0.5,1]]},
+  {id:'candy', name:'Sugar Rush Candy',       emoji:'🍭', color:'#f43f5e', items:[['🍭','Lollipop',0.25,1],['🍬','Candy Bag',1,3],['🍫','Chocolate Bar',1,2],['🧁','Cupcake',2,4],['🍩','Donut',1,2]]},
+  {id:'toys',  name:'Teddy Town Toys',        emoji:'🧸', color:'#f59e0b', items:[['🧸','Teddy Bear',8,15],['🪀','Yo-yo',2,4],['🚗','Toy Car',3,6],['🪁','Kite',5,9],['🧩','Puzzle',4,8],['🎲','Board Game',10,18]]},
+  {id:'books', name:'Story Corner Books',     emoji:'📚', color:'#0ea5e9', items:[['📕','Storybook',4,8],['📗','Comic Book',2,5],['📓','Notebook',1,3],['🗺️','Treasure Map',2,4],['🔖','Bookmark',0.5,1]]},
+  {id:'pizza', name:'Cheesy Pizza Place',     emoji:'🍕', color:'#ef4444', items:[['🍕','Pizza Slice',2,4],['🥤','Soda',1,2],['🧄','Garlic Bread',2,3],['🥗','Salad',3,6],['🍪','Cookie',0.5,1.5]]},
+  {id:'flower',name:'Petal Party Flowers',    emoji:'🌸', color:'#d946ef', items:[['🌹','Rose',1,3],['🌻','Sunflower',2,4],['💐','Bouquet',8,15],['🪴','Potted Plant',5,10],['🌷','Tulip',1,2]]},
+  {id:'fruit', name:'Fresh Fruit Stand',      emoji:'🍎', color:'#16a34a', items:[['🍎','Apple',0.5,1],['🍌','Bananas',1,2],['🍉','Watermelon',3,6],['🍓','Strawberries',2,5],['🍍','Pineapple',2,4],['🍇','Grapes',2,4]]},
+  {id:'bake',  name:'Sunny Side Bakery',      emoji:'🥐', color:'#d97706', items:[['🥐','Croissant',1,3],['🍞','Bread Loaf',2,4],['🎂','Birthday Cake',10,20],['🥨','Pretzel',1,2],['🍪','Cookie Box',3,6]]},
+  {id:'pets',  name:'Happy Paws Pet Shop',    emoji:'🐶', color:'#0d9488', items:[['🦴','Dog Bone',2,4],['🐟','Fish Food',1,3],['🎾','Bouncy Ball',1,3],['🐹','Hamster Wheel',6,12],['🦜','Bird Seed',2,4]]},
+  {id:'sport', name:'Goal! Sports Shop',      emoji:'⚽', color:'#2563eb', items:[['⚽','Football',8,15],['🏀','Basketball',10,18],['🏸','Shuttlecock',1,3],['🧢','Cap',4,8],['🥤','Water Bottle',3,6],['🛹','Skateboard',20,35]]},
+  {id:'pens',  name:'Pencil Pals Stationery', emoji:'✏️', color:'#ca8a04', items:[['✏️','Pencil',0.25,1],['🖍️','Crayons',2,4],['📏','Ruler',1,2],['🎒','Backpack',12,25],['✂️','Scissors',1,3]]},
+  {id:'party', name:'Balloon Bonanza Party',  emoji:'🎈', color:'#f97316', items:[['🎈','Balloon',0.5,1],['🎉','Party Popper',1,2],['🎁','Gift Wrap',2,4],['🕯️','Candles',1,3],['🎩','Party Hat',1,2]]},
+  {id:'juice', name:'Juicy Juice Bar',        emoji:'🧃', color:'#65a30d', items:[['🧃','Juice Box',1,2],['🥭','Mango Smoothie',3,5],['🍋','Lemonade',1,3],['🥥','Coconut Water',2,4]]},
+  {id:'art',   name:'Rainbow Art Supplies',   emoji:'🎨', color:'#a855f7', items:[['🎨','Paint Set',5,10],['🖌️','Paint Brush',1,3],['🖼️','Canvas',4,8],['🧶','Yarn Ball',2,4],['✨','Glitter',1,2]]},
+  {id:'burger',name:'Big Bite Burgers',       emoji:'🍔', color:'#b91c1c', items:[['🍔','Burger',3,6],['🍟','Fries',1,3],['🌭','Hot Dog',2,4],['🥤','Shake',2,4]]},
+  {id:'music', name:'Rock On Music Shop',     emoji:'🎸', color:'#0891b2', items:[['🎸','Ukulele',20,35],['🥁','Drum Sticks',4,8],['🎹','Mini Keyboard',25,40],['🪈','Recorder',4,8],['🎵','Song Book',3,6]]},
+  {id:'space', name:'Rocket Hobby Shop',      emoji:'🚀', color:'#4f46e5', items:[['🚀','Model Rocket',10,20],['🔭','Telescope',25,40],['🪐','Planet Stickers',1,3],['👨‍🚀','Astronaut Toy',5,10],['🌙','Glow Stars',2,5]]},
+];
+
+const AVATARS = ['🦁','🐯','🐼','🐸','🦊','🐵','🐨','🐰','🦄','🐙','🐧','🐲','🐻','🐱','🐶','🦖'];
+const PCOLORS = ['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#3b82f6','#6366f1','#a855f7','#ec4899','#84cc16'];
+const CUSTOMERS = [['👧','Maya'],['👦','Leo'],['🧒','Sam'],['👩','Mrs. Rosa'],['👨','Mr. Ben'],['👵','Granny Lu'],['👴','Grandpa Joe'],['🧑','Alex'],['👩‍🦰','Ruby'],['👨‍🦱','Omar'],['🧕','Aisha'],['👱','Finn'],['🤖','Robo-7'],['🦸','Captain Coin'],['🧙','Wizard Wally'],['🧑‍🚀','Astro Ana'],['🐵','Cheeky Monkey'],['🐻','Bobo Bear']];
+const NOTE_COLORS = ['#86efac','#93c5fd','#fca5a5','#fcd34d','#c4b5fd','#f9a8d4','#67e8f9','#fdba74','#bef264'];
+const DIFFS = { easy:{label:'🐣 Easy', desc:'1 item, round prices'}, medium:{label:'🐥 Medium', desc:'1–2 items'}, hard:{label:'🦅 Hard', desc:'2–3 items, coins too'} };
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = arr => { const a=[...arr]; for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const curBy = code => CURRENCIES.find(c => c.code === code) || CURRENCIES[0];
+const sum = a => a.reduce((x,y)=>x+y,0);
+
+function fmt(v, cur) {
+  if (cur.dec === 2) {
+    const major = v / 100;
+    const s = v % 100 === 0 ? major.toLocaleString('en') : major.toLocaleString('en',{minimumFractionDigits:2, maximumFractionDigits:2});
+    return cur.sym + s;
+  }
+  return cur.sym + v.toLocaleString('en');
+}
+function denomLabel(v, cur) {
+  if (cur.dec === 2 && v < 100) return v + cur.minor;
+  return fmt(v, cur);
+}
+function pieceHTML(v, cur) {
+  if (v <= cur.coinMax) {
+    const coins = cur.denoms.filter(d => d <= cur.coinMax);
+    const i = coins.indexOf(v);
+    const tier = coins.length < 3 ? Math.min(2, i + (coins.length===1?1:0)) : Math.floor(i * 3 / coins.length);
+    const sz = 46 + Math.round(i / Math.max(1, coins.length-1) * 16);
+    return `<div class="coin t${tier}" style="--sz:${sz}px">${esc(denomLabel(v,cur))}</div>`;
+  }
+  const notes = cur.denoms.filter(d => d > cur.coinMax);
+  const color = NOTE_COLORS[notes.indexOf(v) % NOTE_COLORS.length];
+  return `<div class="note" style="background:${color}"><span class="nf">${cur.flag}</span>${esc(denomLabel(v,cur))}</div>`;
+}
+// Fewest pieces to make an amount (dynamic programming, works for any coin set)
+function fewestPieces(amount, denoms) {
+  const best = new Array(amount+1).fill(Infinity), from = new Array(amount+1).fill(0);
+  best[0] = 0;
+  for (let a = 1; a <= amount; a++) for (const d of denoms) if (d <= a && best[a-d]+1 < best[a]) { best[a] = best[a-d]+1; from[a] = d; }
+  const out = []; let a = amount;
+  while (a > 0 && from[a]) { out.push(from[a]); a -= from[a]; }
+  return out.sort((x,y)=>y-x);
+}
+
+/* =========================================================
+   SOUND — original upbeat chiptune made with the Web Audio API
+   ========================================================= */
+const Sound = {
+  ctx:null, music:null, sfx:null, noise:null, timer:null, step:0, next:0,
+  on: localStorage.getItem('mm_music') !== 'off',
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      this.ctx = new AC();
+      this.music = this.ctx.createGain(); this.music.gain.value = 0.18; this.music.connect(this.ctx.destination);
+      this.sfx = this.ctx.createGain(); this.sfx.gain.value = 0.35; this.sfx.connect(this.ctx.destination);
+      const len = this.ctx.sampleRate * 0.1, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+      this.noise = buf;
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, t, dur, type, vol, dest, slideTo) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.03);
+  },
+  hat(t) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = 'highpass'; f.frequency.value = 7000;
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    s.connect(f); f.connect(g); g.connect(this.music); s.start(t); s.stop(t + 0.06);
+  },
+  // An original bouncy tune (8th notes). null = rest.
+  MEL: [72,76,79,76, 84,null,79,null,  77,81,84,81, 77,null,76,74,  74,79,83,79, 86,null,83,81,  79,77,76,74, 72,null,null,null,
+        76,72,69,72, 76,79,81,null,    77,79,81,84, 81,null,77,null,  79,81,83,86, 83,81,79,77,    76,74,72,74, 72,null,67,null],
+  BASS: [48,53,55,48, 45,53,55,48],
+  STEP: 0.17,
+  startMusic() {
+    if (!this.on) return;
+    this.init(); if (!this.ctx || this.timer) return;
+    this.step = 0; this.next = this.ctx.currentTime + 0.1;
+    const mtof = m => 440 * Math.pow(2, (m-69)/12);
+    this.timer = setInterval(() => {
+      while (this.next < this.ctx.currentTime + 0.2) {
+        const i = this.step % this.MEL.length, t = this.next, m = this.MEL[i];
+        if (m) { const held = this.MEL[(i+1)%this.MEL.length] === null; this.tone(mtof(m), t, this.STEP*(held?1.8:0.85), 'square', 0.22, this.music); }
+        const root = this.BASS[Math.floor(i/8)];
+        this.tone(mtof(root + (i%2 ? 12 : 0)), t, this.STEP*0.8, 'triangle', 0.5, this.music);
+        if (i % 2) this.hat(t);
+        if (i % 4 === 0) this.tone(140, t, 0.12, 'sine', 0.6, this.music, 45);
+        this.next += this.STEP; this.step++;
+      }
+    }, 30);
+  },
+  stopMusic() { clearInterval(this.timer); this.timer = null; },
+  toggle() {
+    this.on = !this.on; localStorage.setItem('mm_music', this.on ? 'on' : 'off');
+    this.on ? this.startMusic() : this.stopMusic();
+    document.querySelectorAll('.musicBtn').forEach(b => b.textContent = this.on ? '🎵' : '🔇');
+  },
+  play(kind) {
+    this.init(); if (!this.ctx) return; const t = this.ctx.currentTime;
+    if (kind === 'coin')  { this.tone(1046, t, 0.07, 'square', 0.3, this.sfx); this.tone(1568, t+0.07, 0.22, 'square', 0.3, this.sfx); }
+    if (kind === 'take')  { this.tone(700, t, 0.1, 'triangle', 0.4, this.sfx, 350); }
+    if (kind === 'good')  { [60,64,67,72,76,79,84].forEach((m,i)=>this.tone(440*Math.pow(2,(m-69)/12), t+i*0.07, 0.18, 'square', 0.25, this.sfx)); }
+    if (kind === 'bad')   { this.tone(330, t, 0.18, 'sawtooth', 0.25, this.sfx, 220); this.tone(220, t+0.2, 0.3, 'sawtooth', 0.25, this.sfx, 140); }
+    if (kind === 'click') { this.tone(880, t, 0.05, 'square', 0.15, this.sfx); }
+    if (kind === 'win')   { [72,76,79,84,79,84,88,91].forEach((m,i)=>this.tone(440*Math.pow(2,(m-69)/12), t+i*0.12, 0.25, 'square', 0.28, this.sfx)); }
+  }
+};
+document.addEventListener('pointerdown', () => { Sound.init(); if (Sound.on) Sound.startMusic(); }, { once:true });
+
+/* =========================================================
+   SETTINGS & STATE
+   ========================================================= */
+const DEFAULT = { numPlayers: 2, names: Array.from({length:10},(_,i)=>`Player ${i+1}`), avatars: AVATARS.slice(0,10), currency:'USD', difficulty:'easy', shopsCount:10 };
+let settings = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem('mm_settings') || '{}'));
+const save = () => localStorage.setItem('mm_settings', JSON.stringify(settings));
+
+// A brand new, shuffled shop line-up every time the page loads (the video game shop is always in it)
+function makeLineup(n) {
+  const others = shuffle(SHOPS.filter(s => s.id !== 'games')).slice(0, n - 1);
+  return shuffle([VIDEO_GAME_SHOP, ...others]);
+}
+let lineup = makeLineup(settings.shopsCount);
+let G = null; // the running game
+
+/* =========================================================
+   SETUP SCREEN
+   ========================================================= */
+function renderSetup() {
+  const app = document.getElementById('app');
+  const players = Array.from({length: settings.numPlayers}, (_, i) => `
+    <div class="pl" style="--pc:${PCOLORS[i]}">
+      <button title="Change animal" onclick="cycleAvatar(${i})">${settings.avatars[i]}</button>
+      <input maxlength="14" value="${esc(settings.names[i])}" oninput="settings.names[${i}]=this.value; save()" onfocus="this.select()">
+    </div>`).join('');
+  const curBtns = CURRENCIES.map(c => `
+    <button class="cur ${settings.currency===c.code?'on':''}" onclick="setCurrency('${c.code}')">
+      <span class="flag">${c.flag}</span><span><b>${esc(c.sym.trim())}</b>${c.name}</span>
+    </button>`).join('');
+  app.innerHTML = `
+    <div class="row" style="justify-content:flex-end"><button class="icon musicBtn" onclick="Sound.toggle()" title="Music on/off">${Sound.on?'🎵':'🔇'}</button></div>
+    <div class="title">${'💰 Money Market 🛒'.split(' ').map((w,i)=>`<span style="animation-delay:${i*.2}s;color:${['#f43f5e','#7c3aed','#0ea5e9','#22c55e'][i]}">${w}</span>`).join(' ')}</div>
+    <p class="subtitle">Run a little shop and give your customers the <b>right change!</b></p>
+    <div class="setup-grid">
+      <div class="card">
+        <h2>👫 How many shopkeepers?</h2>
+        <div class="chips">${Array.from({length:10},(_,i)=>`<button class="chip num ${settings.numPlayers===i+1?'on':''}" onclick="setPlayers(${i+1})">${i+1}</button>`).join('')}</div>
+        <div class="players">${players}</div>
+        <p style="font-size:15px;margin:10px 0 0;color:#6b5b95">Tap an animal to change it. Tap a name to type a new one.</p>
+      </div>
+      <div class="card">
+        <h2>💵 Pick your money</h2>
+        <div class="cur-grid">
+          <button class="cur random ${settings.currency==='RANDOM'?'on':''}" onclick="setCurrency('RANDOM')"><span class="flag">🎲</span><span><b>Surprise!</b>New money every game</span></button>
+          ${curBtns}
+        </div>
+      </div>
+      <div class="card">
+        <h2>🎯 How tricky?</h2>
+        <div class="chips">${Object.entries(DIFFS).map(([k,d])=>`<button class="chip ${settings.difficulty===k?'on':''}" onclick="setDiff('${k}')">${d.label}<div style="font-size:13px;font-weight:400">${d.desc}</div></button>`).join('')}</div>
+      </div>
+      <div class="card">
+        <h2>🏪 Today's shops</h2>
+        <div class="row">
+          <span style="font-size:17px">Shops to visit:</span>
+          ${[3,5,10].map(n=>`<button class="chip ${settings.shopsCount===n?'on':''}" onclick="setShops(${n})">${n}</button>`).join('')}
+          <button class="btn purple" style="font-size:16px;padding:8px 14px" onclick="reshuffle()">🔀 Shuffle shops</button>
+        </div>
+        <div class="lineup">${lineup.map(s=>`<div class="s" style="--c:${s.color}"><div class="aw"></div><div class="em">${s.emoji}</div><div class="nm">${esc(s.name)}</div></div>`).join('')}</div>
+      </div>
+    </div>
+    <button class="big-btn" onclick="startGame()">Open the Shops! ▶</button>`;
+}
+function cycleAvatar(i) { const k = AVATARS.indexOf(settings.avatars[i]); settings.avatars[i] = AVATARS[(k+1) % AVATARS.length]; save(); Sound.play('click'); renderSetup(); }
+function setPlayers(n) { settings.numPlayers = n; save(); Sound.play('click'); renderSetup(); }
+function setCurrency(c) { settings.currency = c; save(); Sound.play('coin'); renderSetup(); }
+function setDiff(d) { settings.difficulty = d; save(); Sound.play('click'); renderSetup(); }
+function setShops(n) { settings.shopsCount = n; save(); lineup = makeLineup(n); Sound.play('click'); renderSetup(); }
+function reshuffle() { lineup = makeLineup(settings.shopsCount); Sound.play('click'); renderSetup(); }
+
+/* =========================================================
+   GAME
+   ========================================================= */
+function priceShop(shop, cur, diff) {
+  const step = diff === 'hard' ? cur.hard : cur.easy;
+  return { ...shop, items: shop.items.map(([e, n, lo, hi]) => {
+    const minor = (lo + Math.random() * (hi - lo)) * cur.rate * Math.pow(10, cur.dec);
+    return { e, n, price: Math.max(step, Math.round(minor / step) * step) };
+  })};
+}
+function startGame() {
+  const code = settings.currency === 'RANDOM' ? pick(CURRENCIES).code : settings.currency;
+  const cur = curBy(code);
+  G = {
+    cur, diff: settings.difficulty,
+    players: Array.from({length: settings.numPlayers}, (_, i) => ({ name: (settings.names[i]||'').trim() || `Player ${i+1}`, avatar: settings.avatars[i], color: PCOLORS[i], score: 0, correct: 0 })),
+    shops: lineup.map(s => priceShop(s, cur, settings.difficulty)),
+    shopIdx: 0, playerIdx: 0, turn: null
+  };
+  Sound.init(); Sound.startMusic();
+  newTurn(true);
+}
+function makePayment(T, denoms) {
+  const big = denoms.filter(d => d > T);
+  if (!big.length) { const m = denoms[denoms.length-1]; return Array(Math.floor(T/m)+1).fill(m); }
+  const r = Math.random();
+  if (r < 0.25) {
+    const opts = [];
+    for (const a of denoms) for (const b of denoms) if (a >= b && a <= T && a + b > T && a + b < big[0]) opts.push([a, b]);
+    if (opts.length) return pick(opts);
+  }
+  if (r > 0.8 && big[1] && big[1] <= big[0] * 5) return [big[1]];
+  return [big[0]];
+}
+function newTurn(newShop) {
+  const shop = G.shops[G.shopIdx], cur = G.cur;
+  const n = G.diff === 'easy' ? 1 : G.diff === 'medium' ? rand(1,2) : rand(2,3);
+  const items = shuffle(shop.items).slice(0, n);
+  const total = sum(items.map(i => i.price));
+  const paid = makePayment(total, cur.denoms);
+  const paidSum = sum(paid), maxPaid = Math.max(...paid);
+  const till = cur.denoms.filter(d => d < maxPaid || d <= paidSum - total);
+  const [ce, cn] = pick(CUSTOMERS);
+  G.turn = { ce, cn, items, total, paid, paidSum, change: paidSum - total, till, given: [], tries: 0, hint: false, done: false };
+  renderGame();
+  showTurnIntro(newShop);
+}
+function showTurnIntro(newShop) {
+  const shop = G.shops[G.shopIdx], p = G.players[G.playerIdx], multi = G.players.length > 1;
+  if (!newShop && !multi) return;
+  const ov = document.getElementById('overlay');
+  ov.style.setProperty('--shop', shop.color);
+  ov.innerHTML = `<div class="modal">
+      ${newShop ? `<div class="awning2" style="margin:-28px -34px 30px"></div>` : ''}
+      <div class="ico">${newShop ? shop.emoji : p.avatar}</div>
+      ${newShop ? `<h1>${esc(shop.name)}</h1><p>Shop ${G.shopIdx+1} of ${G.shops.length} is open!${G.shopIdx===0?`<br>Today's money: <b>${G.cur.flag} ${G.cur.name}</b>`:''}</p>` : ''}
+      ${multi ? `<p style="font-size:28px"><b style="color:${p.color}">${p.avatar} ${esc(p.name)}</b>, it's your turn!</p>` : ''}
+      <button class="btn green" onclick="closeOverlay()">I'm ready! ▶</button></div>`;
+  ov.classList.add('show');
+  Sound.play('click');
+}
+function closeOverlay() { document.getElementById('overlay').classList.remove('show'); Sound.play('click'); }
+
+function renderGame() {
+  const { cur, turn: t } = G, shop = G.shops[G.shopIdx], p = G.players[G.playerIdx];
+  document.documentElement.style.setProperty('--shop', shop.color);
+  const wanted = new Set(t.items.map(i => i.n));
+  const list = t.items.map(i => i.e + ' ' + i.n);
+  const wantText = list.length === 1 ? list[0] : list.slice(0,-1).join(', ') + ' and ' + list[list.length-1];
+  const shelves = [];
+  const perShelf = Math.ceil(shop.items.length / 2);
+  for (let i = 0; i < shop.items.length; i += perShelf) shelves.push(shop.items.slice(i, i + perShelf));
+  document.getElementById('app').innerHTML = `
+    <div class="topbar">
+      <div class="logo">💰 Money Market</div>
+      <div class="pill">🏪 Shop ${G.shopIdx+1} of ${G.shops.length}</div>
+      <div class="pill">${cur.flag} ${cur.code}</div>
+      <div class="pill">${DIFFS[G.diff].label}</div>
+      <button class="icon musicBtn" onclick="Sound.toggle()" title="Music on/off">${Sound.on?'🎵':'🔇'}</button>
+      <button class="icon" onclick="quitGame()" title="Back to start">🏠</button>
+    </div>
+    <div class="game">
+      <div class="store">
+        <div class="facade"><div class="sign"><span class="se">${shop.emoji}</span>${esc(shop.name)}<span class="se">${shop.emoji}</span></div></div>
+        <div class="awning2"></div>
+        <div class="interior">
+          <div class="shelves">
+            ${shelves.map(row => `<div class="shelf">${row.map(i => `
+              <div class="prod ${wanted.has(i.n)?'wanted':''}">
+                <div class="pe"><span class="bk l">${i.e}</span><span class="bk r">${i.e}</span><span class="fr">${i.e}</span></div>
+                <div class="tag">${fmt(i.price,cur)}</div>
+                <div class="pn">${esc(i.n)}</div>
+              </div>`).join('')}</div>`).join('')}
+          </div>
+          <div class="shopside">
+            <div class="opensign">OPEN</div>
+            <div class="bubble2">Hi! I'm <b>${esc(t.cn)}</b>. I'd like <b>${esc(wantText)}</b>, please!</div>
+            <div class="cust-emoji">${t.ce}</div>
+          </div>
+        </div>
+        <div class="countertop"></div>
+        <div class="counter">
+          <div class="turnline"><span class="av">${p.avatar}</span><span style="color:${p.color}">${esc(p.name)}</span>is the shopkeeper!</div>
+          <div class="counter-row">
+            <div class="receipt">
+              <div class="rh">🧾 ${esc(shop.name.toUpperCase())}</div>
+              ${t.items.map(i=>`<div class="ln"><span>${i.e} ${esc(i.n)}</span><span>${fmt(i.price,cur)}</span></div>`).join('')}
+              <div class="ln tot"><span>TOTAL</span><span>${fmt(t.total,cur)}</span></div>
+            </div>
+            <div class="register">
+              <div class="lcd">
+                <div class="r"><span>TOTAL</span><span>${fmt(t.total,cur)}</span></div>
+                <div class="r"><span>PAID</span><span>${fmt(t.paidSum,cur)}</span></div>
+                <div class="r ch"><span>CHANGE</span><span id="lcdChange">${t.done ? fmt(t.change,cur) : '???'}</span></div>
+              </div>
+              <div class="keys">${'<span></span>'.repeat(15)}</div>
+            </div>
+            <div class="paid">
+              <div class="label">${esc(t.cn)} puts on the counter:</div>
+              <div class="money-row">${t.paid.map(v=>pieceHTML(v,cur)).join('')}</div>
+              <div class="paidtotal">= ${fmt(t.paidSum,cur)}</div>
+            </div>
+          </div>
+          <div class="till ${t.done?'locked':''}">
+            <div class="label">💰 Cash drawer — tap money to give change</div>
+            <div class="money-row">${t.till.map(v=>`<button class="slot" onclick="give(${v})" title="${esc(denomLabel(v,cur))}">${pieceHTML(v,cur)}</button>`).join('')}</div>
+          </div>
+          <div class="tray">
+            <div class="label">🤲 Change for ${esc(t.cn)} <span style="font-weight:400;font-size:14px">(tap a piece to take it back)</span></div>
+            <div class="money-row tray-row" id="tray"></div>
+            <div class="traytotal" id="traytotal"></div>
+          </div>
+          <div class="actions">
+            <button class="btn gray" onclick="clearTray()" ${t.done?'disabled':''}>🧹 Clear</button>
+            <button class="btn orange" onclick="showHint()" ${t.done||t.hint?'disabled':''}>💡 Hint</button>
+            <button class="btn green" onclick="checkChange()" ${t.done?'disabled':''}>✅ Give Change</button>
+          </div>
+          <div id="feedback"></div>
+        </div>
+      </div>
+      <aside class="scores card">
+        <h2>🏆 Scores</h2>
+        ${G.players.map((pl,i)=>`<div class="sc ${i===G.playerIdx?'now':''}" style="--pc:${pl.color}"><span class="av">${pl.avatar}</span><span class="nm">${esc(pl.name)}</span><span class="pts" style="color:${pl.color}">${pl.score}</span></div>`).join('')}
+        <div class="progress">${G.shops.map((s,i)=>`<span class="${i<G.shopIdx?'done':i===G.shopIdx?'here':''}" title="${esc(s.name)}">${s.emoji}</span>`).join('')}</div>
+      </aside>
+    </div>`;
+  renderTray();
+}
+function renderTray() {
+  const { cur, turn: t } = G;
+  const tray = document.getElementById('tray');
+  tray.innerHTML = t.given.length
+    ? t.given.map((v,i)=>`<div onclick="takeBack(${i})">${pieceHTML(v,cur)}</div>`).join('')
+    : `<span class="empty">Nothing here yet… tap the money in your drawer!</span>`;
+  const n = t.given.length;
+  document.getElementById('traytotal').innerHTML = G.diff === 'hard'
+    ? `${n} piece${n===1?'':'s'} — count carefully! 🤔`
+    : `You're giving: ${fmt(sum(t.given), cur)}`;
+}
+function give(v) { if (G.turn.done) return; G.turn.given.push(v); G.turn.given.sort((a,b)=>b-a); Sound.play('coin'); renderTray(); }
+function takeBack(i) { if (G.turn.done) return; G.turn.given.splice(i,1); Sound.play('take'); renderTray(); }
+function clearTray() { G.turn.given = []; Sound.play('take'); renderTray(); }
+function showHint() {
+  const { cur, turn: t } = G; t.hint = true; Sound.play('click');
+  document.getElementById('feedback').innerHTML = `<div class="fb hint">💡 <b>Hint:</b> Change = money paid − total<br>
+    <span class="big">${fmt(t.paidSum,cur)} − ${fmt(t.total,cur)} = ?</span><br>
+    Tip: start at <b>${fmt(t.total,cur)}</b> and count up until you reach <b>${fmt(t.paidSum,cur)}</b>! <span style="font-size:15px">(a correct answer after a hint is worth 5 points)</span></div>`;
+  document.querySelector('.actions .btn.orange').disabled = true;
+}
+function checkChange() {
+  const { cur, turn: t } = G, p = G.players[G.playerIdx], fb = document.getElementById('feedback');
+  if (!t.given.length) { fb.innerHTML = `<div class="fb hint">👆 Tap the money in your cash drawer first!</div>`; return; }
+  const given = sum(t.given), best = fewestPieces(t.change, cur.denoms);
+  const bestHTML = `<div class="money-row" style="margin-top:6px">${best.map(v=>pieceHTML(v,cur)).join('')}</div>`;
+  if (given === t.change) {
+    let pts = (t.tries === 0 && !t.hint) ? 10 : 5, bonus = '';
+    if (t.given.length === best.length) { pts += 5; bonus = `<br>⭐ <b>Super Cashier bonus +5!</b> You used the fewest coins and notes!`; }
+    p.score += pts; p.correct++; t.done = true;
+    Sound.play('good'); confetti(40);
+    fb.innerHTML = `<div class="fb good"><span class="big">🎉 Correct! +${pts} points</span><br>${fmt(t.paidSum,cur)} − ${fmt(t.total,cur)} = <b>${fmt(t.change,cur)}</b>. ${esc(t.cn)} says “Thank you!” 😊${bonus}
+      ${!bonus ? `<br><span style="font-size:16px">Fewest pieces would be:</span>${bestHTML}` : ''}${nextButton()}</div>`;
+  } else {
+    t.tries++; Sound.play('bad');
+    const counter = document.querySelector('.counter'); counter.classList.remove('shake'); void counter.offsetWidth; counter.classList.add('shake');
+    if (t.tries < 2) {
+      fb.innerHTML = `<div class="fb bad"><span class="big">🙈 Oops!</span> You gave ${fmt(given,cur)}. That's <b>${given > t.change ? 'too much' : 'not enough'}</b>. Try again! (worth 5 points)</div>`;
+    } else {
+      t.done = true;
+      fb.innerHTML = `<div class="fb bad"><span class="big">😅 Not quite!</span><br>The change was ${fmt(t.paidSum,cur)} − ${fmt(t.total,cur)} = <b>${fmt(t.change,cur)}</b>. You could give:${bestHTML}${nextButton()}</div>`;
+    }
+  }
+  if (t.done) {
+    const lc = document.getElementById('lcdChange'); if (lc) lc.textContent = fmt(t.change, cur);
+    document.querySelector('.till').classList.add('locked');
+    document.querySelectorAll('.actions .btn').forEach(b => b.disabled = true);
+    document.querySelectorAll('.sc .pts').forEach((el,i) => el.textContent = G.players[i].score);
+  }
+}
+function nextButton() {
+  const lastPlayer = G.playerIdx === G.players.length - 1, lastShop = G.shopIdx === G.shops.length - 1;
+  const label = lastPlayer && lastShop ? 'See the winners 🏆' : lastPlayer ? 'Next shop 🏪 ▶' : `Next shopkeeper ▶`;
+  return `<div style="margin-top:10px"><button class="btn blue" onclick="nextTurn()">${label}</button></div>`;
+}
+function nextTurn() {
+  G.playerIdx++;
+  let newShop = false;
+  if (G.playerIdx >= G.players.length) { G.playerIdx = 0; G.shopIdx++; newShop = true; }
+  if (G.shopIdx >= G.shops.length) return renderEnd();
+  newTurn(newShop);
+}
+function quitGame() { if (confirm('Leave this game and go back to the start?')) { G = null; lineup = makeLineup(settings.shopsCount); document.documentElement.style.setProperty('--shop','#7c3aed'); renderSetup(); } }
+
+/* =========================================================
+   END SCREEN
+   ========================================================= */
+function renderEnd() {
+  const ranked = [...G.players].sort((a,b)=>b.score-a.score);
+  const top = ranked.slice(0,3), order = [top[1], top[0], top[2]].filter(Boolean);
+  const heights = { 0:150, 1:110, 2:80 }, medals = ['🥇','🥈','🥉'], blkColors = ['#f59e0b','#94a3b8','#c2702c'];
+  const turns = G.shops.length;
+  document.documentElement.style.setProperty('--shop','#7c3aed');
+  document.getElementById('app').innerHTML = `
+    <div class="row" style="justify-content:flex-end"><button class="icon musicBtn" onclick="Sound.toggle()">${Sound.on?'🎵':'🔇'}</button></div>
+    <div class="title"><span style="color:#f59e0b">🏆 Shops are closed! 🏆</span></div>
+    <p class="subtitle">${ranked.length>1 ? `<b>${esc(ranked[0].name)}</b> is the Top Shopkeeper!` : `Great job, <b>${esc(ranked[0].name)}</b>!`}</p>
+    <div class="podium">${order.map(pl=>{ const r = ranked.indexOf(pl); return `
+      <div class="pod"><div class="av">${pl.avatar}</div><div style="font-weight:900;font-size:20px">${esc(pl.name)}</div><div style="font-size:18px">${pl.score} pts</div>
+      <div class="blk" style="height:${heights[r]}px;background:${blkColors[r]}">${medals[r]}</div></div>`; }).join('')}</div>
+    <div class="card rank-list">
+      ${ranked.map((pl,i)=>`<div class="sc" style="--pc:${pl.color}"><b style="width:30px">${i+1}.</b><span class="av">${pl.avatar}</span><span class="nm">${esc(pl.name)}</span><span style="font-size:15px;margin-right:8px">✅ ${pl.correct}/${turns}</span><span class="pts" style="color:${pl.color}">${pl.score}</span></div>`).join('')}
+    </div>
+    <div class="card" style="max-width:560px;margin:18px auto 0;text-align:center">
+      <div class="label">💵 Money for the next game:</div>
+      <select onchange="settings.currency=this.value; save()">
+        <option value="RANDOM" ${settings.currency==='RANDOM'?'selected':''}>🎲 Surprise me!</option>
+        ${CURRENCIES.map(c=>`<option value="${c.code}" ${settings.currency===c.code?'selected':''}>${c.flag} ${c.name} (${c.sym.trim()})</option>`).join('')}
+      </select>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn green" onclick="playAgain()">🔁 Play again (new shops!)</button>
+        <button class="btn purple" onclick="toSetup()">⚙️ Change players & settings</button>
+      </div>
+    </div>`;
+  Sound.play('win'); confetti(120);
+}
+function playAgain() { lineup = makeLineup(settings.shopsCount); startGame(); }
+function toSetup() { lineup = makeLineup(settings.shopsCount); renderSetup(); }
+
+function confetti(n) {
+  const bits = ['🎉','⭐','💰','🪙','🎈','✨','💵','🍭'];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = pick(bits);
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.setProperty('--dx', (Math.random()*200-100) + 'px');
+    s.style.animationDuration = (1.8 + Math.random()*1.6) + 's';
+    s.style.animationDelay = Math.random()*0.4 + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 4000);
+  }
+}
+
+renderSetup();
+</script>
+</body>
+</html>
